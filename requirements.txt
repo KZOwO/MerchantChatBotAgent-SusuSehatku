@@ -1,0 +1,8 @@
+crewai
+langchain-community
+langchain-google-genai
+langchain-openai
+ollama
+requests
+google-generativeai
+supabase
