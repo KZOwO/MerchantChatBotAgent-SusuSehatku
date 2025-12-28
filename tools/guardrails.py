@@ -36,6 +36,12 @@ class GuardRails:
         Returns:
             Dict with 'valid' (bool), 'reason' (str), 'sanitized' (str)
         """
+        # Coerce to string to avoid regex errors on unexpected types
+        if text is None:
+            text = ""
+        else:
+            text = str(text)
+
         if not text or not text.strip():
             return {
                 "valid": False,
@@ -123,6 +129,10 @@ class GuardRails:
         Returns:
             Sanitized text safe for display
         """
+        if text is None:
+            text = ""
+        else:
+            text = str(text)
         # Remove HTML tags
         text = re.sub(r"<[^>]+>", "", text)
         

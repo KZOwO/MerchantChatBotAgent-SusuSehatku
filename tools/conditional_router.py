@@ -1,6 +1,14 @@
+import os
 import re
 from typing import Optional, Dict, Any, List
 
+try:
+	from tools.model_provider import ChatGoogleGenerativeAI, ModelProvider  # type: ignore
+	_HAS_GEMINI = ChatGoogleGenerativeAI is not None
+except Exception:
+	# Safe fallback if model_provider isn't available when imported in isolation
+	_HAS_GEMINI = False
+	ModelProvider = None  # type: ignore
 
 class ConditionalRouter:
     """Advanced routing logic based on message characteristics."""
@@ -77,15 +85,25 @@ class ConditionalRouter:
             Recommended model provider name
         """
         if available_models is None:
-            available_models = ["ollama", "gemini", "openai"]
+            # Build an ordered list starting with the configured provider, then others.
+            env_provider = os.getenv("MODEL_PROVIDER", "openai").lower()
+            ordered = [env_provider, "openai", "gemini", "ollama"]
+            # Skip Gemini if the client isn't installed
+            if not _HAS_GEMINI:
+                ordered = [m for m in ordered if m != "gemini"]
+            # Deduplicate while preserving order
+            seen = set()
+            available_models = []
+            for m in ordered:
+                if m not in seen:
+                    available_models.append(m)
+                    seen.add(m)
 
-        # Default to ollama if it's available
-        if "ollama" in available_models:
-            default = "ollama"
-        else:
-            default = available_models[0] if available_models else "ollama"
+        # Default to the first available model (ordered list starts with env preference)
+        default = available_models[0] if available_models else "ollama"
 
         # Routing rules (customize based on your needs)
+        env_preferred = default  # first in the ordered list
         rules = {
             # Complex tasks -> more powerful models
             ("complex", "gemini"): True,
@@ -94,11 +112,11 @@ class ConditionalRouter:
             # Indonesian language -> prefer models with good multilingual support
             ("id", "gemini"): True,
             
-            # Simple tasks -> fast local models
-            ("simple", "ollama"): True,
+            # Simple tasks -> fast local models (only if env prefers ollama)
+            ("simple", "ollama"): env_preferred == "ollama",
             
-            # Order processing -> reliable models
-            ("order", "ollama"): True,
+            # Order processing -> reliable models (only if env prefers ollama)
+            ("order", "ollama"): env_preferred == "ollama",
         }
 
         # Check rules

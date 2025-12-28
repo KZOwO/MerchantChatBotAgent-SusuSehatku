@@ -10,9 +10,9 @@ SHEET_GID = os.getenv("SOP_SHEET_GID", "1809065051")
 
 # Default fallback promo messages
 DEFAULT_PROMOS = {
-    "weekend": "Weekend Promo: Buy 2 coffees, get 1 pastry free.",
-    "midweek": "Midweek Deal: 15% off all lattes.",
-    "default": "Daily Special: Free extra shot for cappuccino orders.",
+    "weekend": "Promo Susu Sehatku Weekend: Beli 2 botol 1L, gratis 1 cup yoghurt.",
+    "midweek": "Midweek Deal: Diskon 15% untuk Susu Sehatku Cokelat 1L.",
+    "default": "Spesial Hari Ini: Gratis es gelas untuk setiap pembelian Susu Sehatku 1L.",
 }
 
 DEFAULT_ORDER_SOP = (

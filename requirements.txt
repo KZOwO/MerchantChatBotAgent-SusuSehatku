@@ -1,8 +1,9 @@
-crewai
-langchain-community
-langchain-google-genai
-langchain-openai
-ollama
-requests
-google-generativeai
-supabase
+crewai==1.7.2
+langchain==0.3.27
+langchain-community==0.3.27
+langchain-openai==0.3.7
+# Clients and dependencies
+ollama==0.6.1
+requests>=2.32.3
+# Rely on crewai's pyjwt (~=2.9.0) without pinning
+supabase==2.11.0

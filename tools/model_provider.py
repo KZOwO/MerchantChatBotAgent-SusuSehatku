@@ -2,8 +2,13 @@ import os
 import re
 from typing import Optional, Dict, Any
 from langchain_community.llms import Ollama
-from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_openai import ChatOpenAI
+
+# Gemini via LangChain is disabled because langchain-google-genai is removed.
+try:
+    from langchain_google_genai import ChatGoogleGenerativeAI  # type: ignore
+except ImportError:
+    ChatGoogleGenerativeAI = None
 
 
 class ModelProvider:
@@ -23,6 +28,8 @@ class ModelProvider:
     @staticmethod
     def build_gemini() -> ChatGoogleGenerativeAI:
         """Build Google Gemini LLM instance."""
+        if ChatGoogleGenerativeAI is None:
+            raise RuntimeError("Gemini provider disabled (langchain-google-genai not installed).")
         api_key = os.getenv("GOOGLE_API_KEY")
         if not api_key:
             raise ValueError("GOOGLE_API_KEY environment variable required for Gemini")
@@ -56,7 +63,7 @@ class ModelProvider:
     def build(provider: str = None):
         """
         Build LLM instance based on provider name.
-        Falls back to next available provider if primary fails.
+        Falls back to next available provider if primary fails (prefers OpenAI first).
         
         Args:
             provider: One of 'ollama', 'gemini', 'openai'. If None, uses MODEL_PROVIDER env var.
@@ -77,10 +84,17 @@ class ModelProvider:
                 return ModelProvider.build_openai()
         except Exception as e:
             print(f"Warning: Failed to build {provider} model: {e}")
+            # If the user explicitly chose OpenAI, don't silently fall back to Ollama.
+            if provider == ModelProvider.OPENAI:
+                raise
 
-        # Fallback chain: try other providers
-        fallback_order = [ModelProvider.OLLAMA, ModelProvider.GEMINI, ModelProvider.OPENAI]
-        fallback_order.remove(provider)
+        # Fallback chain: prefer OpenAI, then Gemini, then Ollama
+        fallback_order = [ModelProvider.OPENAI, ModelProvider.GEMINI, ModelProvider.OLLAMA]
+        # If Gemini isn't available (package missing), skip it to avoid noisy warnings
+        if ChatGoogleGenerativeAI is None and ModelProvider.GEMINI in fallback_order:
+            fallback_order.remove(ModelProvider.GEMINI)
+        if provider in fallback_order:
+            fallback_order.remove(provider)
 
         for fallback in fallback_order:
             try:
@@ -109,7 +123,9 @@ class ModelProvider:
             List of (provider_name, llm_instance) tuples.
         """
         if providers is None:
-            providers = [ModelProvider.OLLAMA, ModelProvider.GEMINI, ModelProvider.OPENAI]
+            providers = [ModelProvider.OLLAMA, ModelProvider.OPENAI]
+            if ChatGoogleGenerativeAI is not None:
+                providers.insert(1, ModelProvider.GEMINI)
 
         instances = []
         for provider in providers:
